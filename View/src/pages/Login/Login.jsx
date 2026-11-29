@@ -24,8 +24,10 @@ export default function Login() {
 
     return (
         <AuthLayout
+            variant="login"
             title="Sign in"
             description="Patients, doctors and clinic staff all sign in here."
+            eyebrow="WELCOME TO CAREPOINT"
             switchText="New patient?"
             switchLink="/register"
             switchLabel="Create an account"
