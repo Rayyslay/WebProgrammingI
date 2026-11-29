@@ -1,15 +1,14 @@
 -- Medical Clinic Portal demo data. Run AFTER schema.sql (IDs assume fresh tables).
 -- Every demo account's password is:  Clinic@123
--- Hashes are real bcrypt ($2a$), compatible with the bcrypt / bcryptjs npm packages.
-
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- The hash below is bcrypt ($2a$, cost 10) of Clinic@123, the format bcryptjs produces and checks.
+SET @demo_hash = '$2a$10$HGkjcUoHPsy7yr7fmBoA5.tSGBT8VF80ZUbs5rbY/5Fxdml3t5a8O';
 
 INSERT INTO users (email, password_hash, role) VALUES
-  ('admin@clinic.com',     crypt('Clinic@123', gen_salt('bf', 10)), 'admin'),    -- user 1
-  ('dr.khan@clinic.com',   crypt('Clinic@123', gen_salt('bf', 10)), 'doctor'),   -- user 2
-  ('dr.lee@clinic.com',    crypt('Clinic@123', gen_salt('bf', 10)), 'doctor'),   -- user 3
-  ('reception@clinic.com', crypt('Clinic@123', gen_salt('bf', 10)), 'staff'),    -- user 4
-  ('sara.ali@mail.com',    crypt('Clinic@123', gen_salt('bf', 10)), 'patient');  -- user 5
+  ('admin@clinic.com',     @demo_hash, 'admin'),    -- user 1
+  ('dr.khan@clinic.com',   @demo_hash, 'doctor'),   -- user 2
+  ('dr.lee@clinic.com',    @demo_hash, 'doctor'),   -- user 3
+  ('reception@clinic.com', @demo_hash, 'staff'),    -- user 4
+  ('sara.ali@mail.com',    @demo_hash, 'patient');  -- user 5
 
 INSERT INTO clinic (name, phone, email, address) VALUES
   ('City Health Clinic', '555-0100', 'info@clinic.com', '12 Main Street');

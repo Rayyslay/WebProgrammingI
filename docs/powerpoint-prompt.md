@@ -8,7 +8,7 @@ Optionally, attach the ER diagram PNG exported from `er-diagram.html` and the DB
 Create a downloadable PowerPoint (.pptx) for a 5-minute university group presentation. It's for a Web Programming course, project Stage 2. Give me the .pptx file, not just an outline.
 
 ## Audience and goal
-The audience is our instructor and classmates. In 5 minutes we must present: (1) the project idea, (2) the ER diagram of our PostgreSQL database, (3) the API endpoints (routes), and (4) our project directory, plus proof that PostgreSQL is connected to DBeaver. One student presents. All members attend.
+The audience is our instructor and classmates. In 5 minutes we must present: (1) the project idea, (2) the ER diagram of our MySQL database, (3) the API endpoints (routes), and (4) our project directory, plus proof that PostgreSQL is connected to DBeaver. One student presents. All members attend.
 
 ## Slide requirements
 - 9 slides, 16:9. Clean, professional, medical theme: navy #13294B for headings and table headers, teal #17A398 as the accent, white background. Use one sans-serif font throughout.
@@ -19,7 +19,7 @@ The audience is our instructor and classmates. In 5 minutes we must present: (1)
 ## Slide plan
 1. Title: "Medical Clinic Portal", subtitle "Stage 2: Database Design & API Endpoints", team name, members, course, instructor, date.
 2. The Project: one-line description plus 3 user roles with what each can do (Patient / Doctor / Staff & Admin).
-3. Tech Stack & Architecture: React (Vite) frontend → Node.js + Express REST API (/api, JWT access + refresh tokens) → PostgreSQL (managed in DBeaver). Draw this as a simple 3-box flow diagram.
+3. Tech Stack & Architecture: React (Vite) frontend → Node.js + Express REST API (/api, JWT access + refresh tokens) → MySQL 8.4 (managed in DBeaver). Draw this as a simple 3-box flow diagram.
 4. ER Diagram: draw it natively with shapes. Use 13 entity boxes showing only the table name, PK and FKs, and connect them with labeled lines showing cardinality (1, 0..1, 0..*, 1..*). Colour-group the boxes: Accounts (users, refresh_token), Clinic & People (clinic, doctor, doctor_schedule, staff, patient), Scheduling (appointment), Clinical (medical_record, diagnosis, prescription, prescription_item, lab_test). Add a small note: "Full diagram with all attributes: see attached PNG". If I attached the ER PNG, put it on an extra slide right after this one.
 5. Key Design Decisions: 6 short bullets (listed below under "Design decisions").
 6. API Endpoints (1/2): tables for Authentication, Patients, Doctors, Clinics & Staff.
@@ -39,7 +39,7 @@ The Medical Clinic Portal is a secure, centralized web platform for a medical cl
 - Staff: register walk-in patients, schedule appointments, record lab results.
 - Admin: add doctors and staff, manage staff records and doctor schedules.
 
-### Database tables (PostgreSQL, 13 tables)
+### Database tables (MySQL, 13 tables)
 - users (user_id PK, email UNIQUE, password_hash, role [patient|doctor|staff|admin], created_at, last_login)
 - refresh_token (token_id PK, user_id FK→users, token_hash UNIQUE, expires_at, revoked_at, created_at)
 - clinic (clinic_id PK, name, phone, email, address, created_at)
@@ -145,7 +145,7 @@ medical-clinic-portal/
 │   └── src/
 │       ├── server.js       (starts server, tests DB connection)
 │       ├── app.js          (Express app, mounts routes under /api)
-│       ├── config/db.js    (PostgreSQL pool + transactions)
+│       ├── config/db.js    (MySQL pool + transactions)
 │       ├── middleware/     (JWT auth + role checks, error handler)
 │       ├── models/         (all SQL, one file per resource)
 │       ├── controllers/    (request handling + access rules)

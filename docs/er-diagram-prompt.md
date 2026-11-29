@@ -3,7 +3,7 @@
 Copy everything inside the box below into a new Claude chat (claude.ai) and send it.
 
 ````text
-Create an entity-relationship (ER) diagram for my university Web Programming project, the "Medical Clinic Portal" (product name: CarePoint). It is a PostgreSQL database with exactly 13 tables. The diagram goes on a presentation slide and in our project docs, so it must be accurate, readable, and exactly match the schema below.
+Create an entity-relationship (ER) diagram for my university Web Programming project, the "Medical Clinic Portal" (product name: CarePoint). It is a MySQL 8.4 database with exactly 13 tables. The diagram goes on a presentation slide and in our project docs, so it must be accurate, readable, and exactly match the schema below.
 
 ## What I need back
 
@@ -188,5 +188,5 @@ Group the tables into four areas, laid out left to right in the order a visit ha
 - White background; table header rows in dark ink blue #14233D with white text; table body white with #DCE2EA row dividers; lines and labels in #3A475C.
 - Tint the header of each group lightly so the four areas read at a glance (keep text contrast at least 4.5:1).
 - One sans-serif font throughout (Public Sans if available, otherwise system sans-serif). No gradients, no shadows, no icons, no decorative flourishes.
-- Title at top left: "Medical Clinic Portal: ER diagram"; subtitle: "PostgreSQL, 13 tables, 16 relationships".
+- Title at top left: "Medical Clinic Portal: ER diagram"; subtitle: "MySQL, 13 tables, 16 relationships".
 ````

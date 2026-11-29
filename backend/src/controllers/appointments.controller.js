@@ -1,6 +1,7 @@
 const { Appointment, Doctor } = require('../models');
 const { required } = require('../utils/access');
 const httpError = require('../utils/httpError');
+const { isId } = require('../middleware/validateId');
 
 const PATIENT_EDITABLE = ['appointment_date', 'appointment_time', 'reason'];
 const DOCTOR_EDITABLE = ['appointment_date', 'appointment_time', 'status', 'notes'];
@@ -54,6 +55,9 @@ async function create(req, res) {
     body.status = body.status === 'requested' ? 'requested' : 'scheduled';
   }
   required(body, ['patient_id', 'doctor_id', 'appointment_date', 'appointment_time']);
+  if (!isId(body.patient_id) || !isId(body.doctor_id)) {
+    throw httpError(400, 'patient_id and doctor_id must be positive whole numbers');
+  }
   await assertSlotFree(body.doctor_id, body.appointment_date, body.appointment_time);
   res.status(201).json(await Appointment.create(body));
 }

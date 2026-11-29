@@ -1,16 +1,24 @@
 # Medical Clinic Portal
 
-Web Programming project: a medical clinic portal with a React frontend, a Node.js + Express REST API and a PostgreSQL database (13 tables, 38 endpoints).
+Web Programming project: a medical clinic portal with a React frontend, a Node.js + Express REST API and a MySQL database (13 tables, 38 endpoints).
 
 | Folder | What it is |
 |---|---|
-| `backend/` | REST API under `/api`, JWT login with refresh tokens, PostgreSQL |
+| `backend/` | REST API under `/api`, JWT login with refresh tokens, MySQL |
 | `View/` | React + Vite frontend |
 | `docs/` | ER diagram, endpoint list, database guide, presentation prompt |
 
 ## Setup
 
-You need Node.js 18+ and PostgreSQL (DBeaver optional).
+You need Node.js 18+ and MySQL Community Server 8.4 LTS (DBeaver or MySQL Workbench optional).
+
+Once, after installing MySQL, create the app's database user. Open a MySQL prompt as root (`mysql -u root -p`) and run, with your own password:
+
+```sql
+CREATE DATABASE clinic_portal CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE USER 'clinic_app'@'localhost' IDENTIFIED BY 'choose-a-password';
+GRANT ALL PRIVILEGES ON clinic_portal.* TO 'clinic_app'@'localhost';
+```
 
 ### 1. Backend
 
@@ -19,7 +27,7 @@ cd backend
 npm install
 ```
 
-Copy `backend/.env.example` to `backend/.env` and set `DB_PASSWORD` to your PostgreSQL password. `.env` is git-ignored; never commit it.
+Copy `backend/.env.example` to `backend/.env` and set `DB_USER=clinic_app` and `DB_PASSWORD` to the password you chose above. `.env` is git-ignored; never commit it.
 
 Create the database, tables and demo data:
 
@@ -35,7 +43,7 @@ Start the API:
 npm run dev
 ```
 
-You should see `Connected to PostgreSQL`. Try `http://localhost:3000/api/doctors`.
+You should see `Connected to MySQL`. Try `http://localhost:3000/api/doctors`.
 
 ### 2. Frontend
 
@@ -56,7 +64,7 @@ Open `http://localhost:5173`. The frontend calls `http://localhost:3000/api` by 
 | reception@clinic.com | staff | Confirm requests, book for patients, register walk-ins, record lab results |
 | admin@clinic.com | admin | Add doctors and staff, edit any doctor's schedule |
 
-To view the data in DBeaver, add a PostgreSQL connection to `localhost:5432`, database `clinic_portal`, user `postgres`.
+To view the data in DBeaver or MySQL Workbench, add a MySQL connection to `localhost:3306`, database `clinic_portal`, user `clinic_app`.
 
 ## Roles
 

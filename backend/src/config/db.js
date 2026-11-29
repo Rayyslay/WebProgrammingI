@@ -1,36 +1,47 @@
-const { Pool, types } = require('pg');
+const mysql = require('mysql2/promise');
 
-// Return DATE columns as 'YYYY-MM-DD' strings instead of JS Dates (avoids timezone shifts)
-types.setTypeParser(1082, (value) => value);
-
-const pool = new Pool({
+const pool = mysql.createPool({
   host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
+  port: Number(process.env.DB_PORT) || 3306,
   database: process.env.DB_NAME,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  connectionLimit: 10,
+  // Return DATE columns as 'YYYY-MM-DD' strings instead of JS Dates (avoids timezone shifts)
+  dateStrings: ['DATE'],
+  // Lets a query reuse one value by name: 'WHERE :search IS NULL OR name LIKE :search'
+  namedPlaceholders: true,
 });
 
-// An idle client losing its connection must not crash the server
-pool.on('error', (err) => console.error('Unexpected PostgreSQL error:', err.message));
+// Every query returns the same shape, whatever kind of statement it was:
+//   rows     - selected rows ([] for INSERT / UPDATE / DELETE)
+//   rowCount - rows selected, or rows changed by INSERT / UPDATE / DELETE
+//   insertId - the new AUTO_INCREMENT id after an INSERT
+function shape([result]) {
+  if (Array.isArray(result)) return { rows: result, rowCount: result.length };
+  return { rows: [], rowCount: result.affectedRows, insertId: result.insertId };
+}
 
-// Run one parameterized query: query('SELECT * FROM doctor WHERE doctor_id = $1', [id])
-const query = (text, params) => pool.query(text, params);
+// Run one parameterized query. Values are escaped by the driver, never pasted in:
+//   query('SELECT * FROM doctor WHERE doctor_id = ?', [id])
+//   query('SELECT * FROM patient WHERE last_name = :name', { name })
+const query = async (sql, params) => shape(await pool.query(sql, params));
 
 // Run several queries as one all-or-nothing unit.
 // fn receives a client; use client.query(...) inside it. Throwing rolls everything back.
 async function withTransaction(fn) {
-  const client = await pool.connect();
+  const conn = await pool.getConnection();
+  const client = { query: async (sql, params) => shape(await conn.query(sql, params)) };
   try {
-    await client.query('BEGIN');
+    await conn.beginTransaction();
     const result = await fn(client);
-    await client.query('COMMIT');
+    await conn.commit();
     return result;
   } catch (err) {
-    await client.query('ROLLBACK');
+    await conn.rollback();
     throw err;
   } finally {
-    client.release();
+    conn.release();
   }
 }
 

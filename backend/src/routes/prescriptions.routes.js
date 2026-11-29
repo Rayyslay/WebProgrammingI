@@ -1,4 +1,5 @@
 const router = require('express').Router();
+router.param('id', require('../middleware/validateId'));
 const h = require('../utils/asyncHandler');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const c = require('../controllers/prescriptions.controller');

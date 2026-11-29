@@ -4,14 +4,15 @@
 require('../src/loadEnv');
 const fs = require('fs');
 const path = require('path');
-const { Client } = require('pg');
+const mysql = require('mysql2/promise');
 
 const dbName = process.env.DB_NAME;
 const config = {
   host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
+  port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  multipleStatements: true, // schema.sql and seed.sql are run as whole scripts
 };
 const sqlFile = (name) => fs.readFileSync(path.join(__dirname, '..', 'database', name), 'utf8');
 
@@ -20,32 +21,30 @@ async function main() {
     throw new Error(`DB_NAME "${dbName}" must be lowercase letters, digits and underscores`);
   }
 
-  // Connect to the default "postgres" database to create ours if needed
-  const admin = new Client({ ...config, database: 'postgres' });
-  await admin.connect();
-  const { rows } = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
-  if (rows.length === 0) {
-    await admin.query(`CREATE DATABASE ${dbName}`);
-    console.log(`Created database ${dbName}`);
-  }
-  await admin.end();
-
-  const client = new Client({ ...config, database: dbName });
-  await client.connect();
+  const conn = await mysql.createConnection(config);
   try {
-    await client.query(sqlFile('schema.sql'));
+    // Creating the database needs the CREATE privilege; skip if it already exists
+    const [existing] = await conn.query('SHOW DATABASES LIKE ?', [dbName]);
+    if (existing.length === 0) {
+      await conn.query(`CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`);
+      console.log(`Created database ${dbName}`);
+    }
+    await conn.query(`USE \`${dbName}\``);
+
+    await conn.query(sqlFile('schema.sql'));
     console.log('Tables created (schema.sql)');
     if (!process.argv.includes('--no-seed')) {
-      await client.query(sqlFile('seed.sql'));
+      await conn.query(sqlFile('seed.sql'));
       console.log('Demo data loaded (seed.sql). Demo password for every account: Clinic@123');
     }
-    const counts = await client.query(
-      `SELECT relname AS table, n_live_tup::int AS rows
-         FROM pg_stat_user_tables ORDER BY relname`
+    const [tables] = await conn.query(
+      `SELECT table_name FROM information_schema.tables
+        WHERE table_schema = ? AND table_type = 'BASE TABLE'`,
+      [dbName]
     );
-    console.log(`${counts.rows.length} tables in ${dbName}`);
+    console.log(`${tables.length} tables in ${dbName}`);
   } finally {
-    await client.end();
+    await conn.end();
   }
 }
 
