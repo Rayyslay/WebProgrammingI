@@ -1,6 +1,6 @@
 # Database Layer: Guide for the Team
 
-All SQL lives in `src/models/`. Controllers **never write SQL**: they call a model function and turn the result into an HTTP response.
+All SQL lives in `backend/src/models/`. Controllers **never write SQL**: they call a model function and turn the result into an HTTP response.
 
 ```js
 const { Appointment, Doctor, PG_ERRORS } = require('../models');
@@ -12,7 +12,7 @@ res.json(slots);
 ## Setup (each team member, once)
 
 1. Install PostgreSQL. Remember the password you give the `postgres` user.
-2. `npm install`
+2. `cd backend` then `npm install`
 3. Copy `.env.example` to `.env` and fill in `DB_PASSWORD`. **Never commit `.env`** (it is git-ignored).
 4. `npm run db:reset`: creates the `clinic_portal` database and all 13 tables, then loads the demo data.
    Run it again at any time to get a clean database (**it deletes all data**). Use `npm run db:reset -- --no-seed` for empty tables.
@@ -95,9 +95,13 @@ The password hashes are real bcrypt hashes: `bcrypt.compare('Clinic@123', user.p
 
 | File | Purpose |
 |---|---|
-| `database/schema.sql` | All 13 tables, constraints and indexes (matches `docs/er-diagram.md`) |
-| `database/seed.sql` | Demo data |
-| `scripts/db-reset.js` | `npm run db:reset` |
-| `src/config/db.js` | Connection pool, `query()`, `withTransaction()` |
-| `src/models/*.model.js` | One file per resource |
-| `src/models/helpers.js` | `PG_ERRORS`, `ModelError`, update/paging helpers |
+| `backend/database/schema.sql` | All 13 tables, constraints and indexes (matches `docs/er-diagram.md`) |
+| `backend/database/seed.sql` | Demo data |
+| `backend/scripts/db-reset.js` | `npm run db:reset` |
+| `backend/src/config/db.js` | Connection pool, `query()`, `withTransaction()` |
+| `backend/src/models/*.model.js` | One file per resource |
+| `backend/src/models/helpers.js` | `PG_ERRORS`, `ModelError`, update/paging helpers |
+| `backend/src/controllers/*.controller.js` | One file per route group; calls the model functions above |
+| `backend/src/middleware/auth.js` | `requireAuth` (JWT) and `requireRole(...)` |
+| `backend/src/middleware/error.js` | Maps `PG_ERRORS` / `ModelError` to HTTP status codes |
+| `backend/src/utils/access.js` | "Own patient" and "doctor who wrote the record" checks |

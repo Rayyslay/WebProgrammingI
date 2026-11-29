@@ -1,115 +1,76 @@
+/* Sidebar: deep ink panel, the active page marked with a teal rule */
 .sidebar {
-    width: 274px;
-    min-height: 100vh;
-    background: var(--navy);
-    color: white;
-    display: flex;
-    flex-direction: column;
-    padding: 25px 17px 18px;
     position: fixed;
     top: 0;
-    left: 0;
     bottom: 0;
+    left: 0;
     z-index: 20;
-    overflow-y: auto;
-    background:
-        radial-gradient(circle at 0% 6%, rgba(52, 133, 118, 0.3), transparent 25%),
-        linear-gradient(165deg, #163d3a 0%, #133431 54%, #102d2b 100%);
-}
-
-.sidebar-brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 2px 8px 28px;
-}
-
-.brand-icon {
-    width: 43px;
-    height: 43px;
-    display: grid;
-    place-items: center;
-    background: linear-gradient(145deg, #41b69e, #138575);
-    border-radius: 14px;
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
-}
-
-.sidebar-brand h2 {
-    font-size: 19px;
-    letter-spacing: -0.035em;
-    margin: 0 0 4px;
-}
-
-.sidebar-brand span {
-    color: #a9bad1;
-    font-size: 11px;
-}
-
-.sidebar-section-title {
-    padding: 0 12px;
-    margin-bottom: 12px;
-    color: #83a29b;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.2px;
-}
-
-.sidebar-navigation {
+    width: 248px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    padding: 24px 16px 20px;
+    overflow-y: auto;
+    background-color: var(--night);
+    /* faint cross pattern, echoing the logo */
+    background-image:
+        linear-gradient(180deg, rgba(20, 35, 61, 0) 55%, var(--night) 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M12.5 9h3v3.5H19v3h-3.5V19h-3v-3.5H9v-3h3.5z' fill='%23ffffff' fill-opacity='0.035'/%3E%3C/svg%3E");
+    color: #e8edf6;
 }
 
+.sidebar-brand { padding: 0 8px 28px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; }
+.logo-mark { flex: none; }
+.logo-text { display: flex; flex-direction: column; line-height: 1.2; }
+.logo-name { font-size: var(--step-1); font-weight: 700; letter-spacing: -0.01em; }
+.logo-subtitle { color: #a9b6cc; font-size: var(--step--1); }
+
+.sidebar-navigation { display: flex; flex-direction: column; gap: 2px; }
 .sidebar-link {
     display: flex;
     align-items: center;
-    gap: 13px;
-    padding: 12px 13px;
-    color: #b7cbc4;
-    font-size: 13px;
-    border-radius: 10px;
-    transition: 0.2s ease;
+    gap: 12px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-left: 3px solid transparent;
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
+    color: #c9d3e4;
+    font-size: var(--step--1);
+    font-weight: 500;
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
 }
-
-.sidebar-link:hover {
-    background: rgba(255, 255, 255, 0.07);
-    color: white;
-}
-
+.sidebar-link svg { color: #8e9cb5; flex: none; transition: color 150ms var(--ease-out); }
+.sidebar-link:hover { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
+.sidebar-link:hover svg { color: #c9d3e4; }
 .sidebar-link.active {
-    background: linear-gradient(100deg, #188f7d, #147b6e);
-    color: white;
-    font-weight: 600;
-    box-shadow: 0 6px 16px rgba(5, 24, 21, 0.2);
+    border-left-color: var(--teal-bright);
+    background: rgba(79, 209, 181, 0.13);
+    color: #ffffff;
+    font-weight: 700;
 }
+.sidebar-link.active svg { color: var(--teal-bright); }
+.sidebar-link:focus-visible { outline-color: var(--teal-bright); }
 
 .sidebar-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     margin-top: auto;
-    padding: 20px 10px 0;
-    border-top: 1px solid #ffffff1c;
+    padding: 16px 8px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    color: #a9b6cc;
+    font-size: var(--step--1);
 }
-
-.sidebar-footer p {
-    font-size: 12px;
-    margin: 0 0 5px;
+.sidebar-footer p { margin: 0; }
+.role-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--teal-bright);
+    box-shadow: 0 0 0 3px rgba(79, 209, 181, 0.2);
 }
-
-.sidebar-footer span {
-    color: #91aaa3;
-    font-size: 11px;
-}
-
-@media (max-height: 760px) {
-    .sidebar {
-        padding-top: 19px;
-    }
-
-    .sidebar-brand {
-        padding-bottom: 20px;
-    }
-
-    .sidebar-link {
-        padding-top: 9px;
-        padding-bottom: 9px;
-    }
-}
+.role-dot.role-patient { background: var(--teal-bright); box-shadow: 0 0 0 3px rgba(79, 209, 181, 0.2); }
+.role-dot.role-doctor { background: #8ea8ff; box-shadow: 0 0 0 3px rgba(142, 168, 255, 0.2); }
+.role-dot.role-staff { background: #f5c25b; box-shadow: 0 0 0 3px rgba(245, 194, 91, 0.2); }
+.role-dot.role-admin { background: var(--coral-bright); box-shadow: 0 0 0 3px rgba(240, 112, 90, 0.2); }

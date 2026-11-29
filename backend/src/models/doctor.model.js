@@ -1,6 +1,6 @@
 const db = require('../config/db');
 const User = require('./user.model');
-const { paging } = require('./helpers');
+const { paging, buildSet } = require('./helpers');
 
 const PROFILE_COLS = [
   'clinic_id', 'first_name', 'last_name', 'specialization',
@@ -113,7 +113,16 @@ async function isSlotAvailable(doctorId, date, time) {
   return slots.some((s) => s.time === hhmm);
 }
 
+// PATCH /users/me for a doctor: only contact / profile text, not licence or clinic
+const SELF_EDITABLE = ['phone', 'specialization', 'bio'];
+async function update(doctorId, fields) {
+  const { clause, values } = buildSet(fields, SELF_EDITABLE, 2);
+  if (!clause) return findById(doctorId);
+  const { rowCount } = await db.query(`UPDATE doctor SET ${clause} WHERE doctor_id = $1`, [doctorId, ...values]);
+  return rowCount ? findById(doctorId) : null;
+}
+
 module.exports = {
-  list, findById, findByUserId, createWithAccount,
+  list, findById, findByUserId, createWithAccount, update,
   getSchedule, replaceSchedule, getAvailability, isSlotAvailable,
 };

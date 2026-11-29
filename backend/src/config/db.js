@@ -1,37 +1,37 @@
+const { Pool, types } = require('pg');
 
-import mysql from "mysql2/promise";
-import dotenv from "dotenv";
+// Return DATE columns as 'YYYY-MM-DD' strings instead of JS Dates (avoids timezone shifts)
+types.setTypeParser(1082, (value) => value);
 
-dotenv.config();
-
-const pool = mysql.createPool({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0
+const pool = new Pool({
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT,
+  database: process.env.DB_NAME,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
 });
 
-export const testConnection = async () => {
-    let connection;
+// An idle client losing its connection must not crash the server
+pool.on('error', (err) => console.error('Unexpected PostgreSQL error:', err.message));
 
-    try {
-        connection = await pool.getConnection();
+// Run one parameterized query: query('SELECT * FROM doctor WHERE doctor_id = $1', [id])
+const query = (text, params) => pool.query(text, params);
 
-        console.log("MySQL database connected successfully.");
+// Run several queries as one all-or-nothing unit.
+// fn receives a client; use client.query(...) inside it. Throwing rolls everything back.
+async function withTransaction(fn) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
 
-        return true;
-    } catch (error) {
-        console.error("MySQL connection failed:", error.message);
-        throw error;
-    } finally {
-        if (connection) {
-            connection.release();
-        }
-    }
-};
-
-export default pool;
+module.exports = { pool, query, withTransaction };

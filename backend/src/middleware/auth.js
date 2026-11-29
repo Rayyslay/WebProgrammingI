@@ -1,58 +1,33 @@
-import jwt from "jsonwebtoken";
-import pool from "../config/db.js";
-import asyncHandler from "../utils/asyncHandler.js";
+const { verifyAccess } = require('../utils/tokens');
 
-export const protect = asyncHandler(async (req, res, next) => {
-    const authHeader = req.headers.authorization;
+function readUser(req) {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) return null;
+  const payload = verifyAccess(header.slice(7)); // throws if invalid or expired
+  return {
+    user_id: payload.sub,
+    role: payload.role,
+    patient_id: payload.patient_id,
+    doctor_id: payload.doctor_id,
+    staff_id: payload.staff_id,
+  };
+}
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        return res.status(401).json({
-            success: false,
-            message: "Authentication required."
-        });
-    }
+// Signed-in users only
+function requireAuth(req, res, next) {
+  try {
+    req.user = readUser(req);
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired access token' });
+  }
+  if (!req.user) return res.status(401).json({ error: 'Sign in required' });
+  next();
+}
 
-    const token = authHeader.split(" ")[1];
+// requireRole('staff', 'admin'): must come after requireAuth
+const requireRole = (...roles) => (req, res, next) =>
+  roles.includes(req.user.role)
+    ? next()
+    : res.status(403).json({ error: 'You do not have access to this resource' });
 
-    let decoded;
-
-    try {
-        decoded = jwt.verify(token, process.env.JWT_SECRET);
-    } catch {
-        return res.status(401).json({
-            success: false,
-            message: "Invalid or expired token."
-        });
-    }
-
-    const [users] = await pool.execute(
-        `SELECT id, full_name, email, role, is_active
-         FROM users
-         WHERE id = ?
-         LIMIT 1`,
-        [decoded.id]
-    );
-
-    if (!users.length || !users[0].is_active) {
-        return res.status(401).json({
-            success: false,
-            message: "User account is unavailable."
-        });
-    }
-
-    req.user = users[0];
-    next();
-});
-
-export const authorize = (...roles) => {
-    return (req, res, next) => {
-        if (!req.user || !roles.includes(req.user.role)) {
-            return res.status(403).json({
-                success: false,
-                message: "You are not authorized to perform this action."
-            });
-        }
-
-        next();
-    };
-};
+module.exports = { requireAuth, requireRole };

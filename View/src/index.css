@@ -1,60 +1,80 @@
+/* CarePoint tokens: paper, ink, pen, margin red. Public Sans throughout. */
 :root {
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    color: #183330;
-    background: #f4f8f6;
-
-    --primary: #138575;
-    --primary-dark: #0e6f62;
-    --navy: #163d3a;
-    --background: #f4f8f6;
+    --paper: #f6f8fa;
     --surface: #ffffff;
-    --text: #183330;
-    --muted: #748581;
-    --border: #e3ebe7;
-    --success: #17836f;
-    --danger: #c94d55;
-    --warning: #c78635;
-    --shadow-card: 0 12px 35px rgba(22, 61, 58, 0.055);
+    --ink: #14233d;
+    --ink-soft: #3a475c;
+    --muted: #5a6577;
+    --rule: #dce2ea;
+    --rule-strong: #c4ccd8;
+    --pen: #2747a8;
+    --pen-dark: #1c3683;
+    --pen-wash: #eef2fb;
+    --margin: #c2412d;
+    --success: #1d6b45;
+    --warning: #8a5514;
+    --danger: #b23f47;
+
+    /* Accents: clinical teal, coral (the logo's point), amber. Each has a wash for fills. */
+    --teal: #0b7a6b;
+    --teal-bright: #4fd1b5;
+    --teal-wash: #e2f4ef;
+    --coral: #b03a25;
+    --coral-bright: #f0705a;
+    --coral-wash: #fdece8;
+    --amber: #96600a;
+    --amber-wash: #fdf3dc;
+    --night: #14233d;       /* sidebar */
+    --night-soft: #1d3157;
+
+    /* aliases still used by older rules */
+    --primary: var(--pen);
+    --primary-dark: var(--pen-dark);
+    --navy: var(--ink);
+    --background: var(--paper);
+    --text: var(--ink);
+    --border: var(--rule);
+
+    --radius-control: 6px;
+    --radius-panel: 8px;
+
+    /* Motion: strong ease-out for UI entrances and presses; drawer curve for the mobile menu */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+    --step--1: 0.8125rem;  /* 13px  labels, table text */
+    --step-0: 0.9375rem;   /* 15px  body */
+    --step-1: 1.125rem;    /* 18px  panel titles */
+    --step-2: 1.5rem;      /* 24px  small screens h1 */
+    --step-3: 2rem;        /* 32px  page title */
+
+    font-family: "Public Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 100%;
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--paper);
+    font-variant-numeric: tabular-nums;
 }
 
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
     min-width: 320px;
     min-height: 100vh;
-    background: var(--background);
-    color: var(--text);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: var(--step-0);
     -webkit-font-smoothing: antialiased;
 }
 
-button,
-input,
-select,
-textarea {
-    font: inherit;
-}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
 
-button {
-    cursor: pointer;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-    outline: 3px solid rgba(19, 133, 117, 0.28);
+:focus-visible {
+    outline: 2px solid var(--pen);
     outline-offset: 2px;
 }
 
-a {
-    color: inherit;
-    text-decoration: none;
-}
-
-#root {
-    min-height: 100vh;
-}
+a { color: inherit; text-decoration: none; }
+#root { min-height: 100vh; }

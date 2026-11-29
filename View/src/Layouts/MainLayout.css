@@ -1,59 +1,52 @@
-.main-layout {
-    min-height: 100vh;
-}
+.main-layout { min-height: 100vh; }
 
-.sidebar-container {
-    width: 274px;
-}
+.sidebar-container { width: 248px; }
 
 .main-area {
-    margin-left: 274px;
+    margin-left: 248px;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    background:
-        radial-gradient(ellipse at 75% 0%, rgba(216, 238, 230, 0.26), transparent 35%),
-        var(--background);
+    /* appointment-paper: a soft colour wash at the top over a fine dot grid */
+    background-color: var(--paper);
+    background-image:
+        radial-gradient(ellipse 900px 320px at 85% -80px, rgba(79, 209, 181, 0.16), transparent 70%),
+        radial-gradient(ellipse 700px 280px at 10% -60px, rgba(39, 71, 168, 0.10), transparent 70%),
+        radial-gradient(circle at 1px 1px, rgba(39, 71, 168, 0.13) 1px, transparent 1.5px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
+    background-repeat: no-repeat, no-repeat, repeat;
+    background-attachment: scroll, scroll, fixed;
 }
 
-.main-content {
-    flex: 1;
-    min-width: 0;
-}
+.main-content { flex: 1; min-width: 0; }
 
-.sidebar-backdrop {
-    display: none;
-}
+.sidebar-backdrop { display: none; }
 
 @media (max-width: 768px) {
     .sidebar-container {
         position: fixed;
-        z-index: 50;
         top: 0;
         left: 0;
-        width: 274px;
+        z-index: 50;
         height: 100vh;
         transform: translateX(-100%);
-        transition: transform 0.25s;
+        transition: transform 300ms var(--ease-drawer);
+        overscroll-behavior: contain;
     }
-
-    .sidebar-container.open {
-        transform: translateX(0);
-    }
-
-    .sidebar-container .sidebar {
-        width: 274px;
-    }
+    .sidebar-container.open { transform: translateX(0); }
 
     .sidebar-backdrop {
         display: block;
         position: fixed;
         inset: 0;
         z-index: 40;
-        background: #00000066;
+        background: rgba(20, 35, 61, 0.4);
     }
 
-    .main-area {
-        margin-left: 0;
-    }
+    .main-area { margin-left: 0; }
+}
+
+/* Reduced motion: the drawer appears in place instead of sliding */
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+    .sidebar-container { transition: none; }
 }

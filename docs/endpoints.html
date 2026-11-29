@@ -63,7 +63,7 @@
       <tr><td>POST</td><td>/patients</td><td>Register walk-in patient</td><td>Staff, Admin</td></tr>
       <tr><td>GET</td><td>/patients/{id}</td><td>Get authorized patient profile</td><td>Own patient, Doctor, Staff</td></tr>
       <tr><td>PATCH</td><td>/patients/{id}</td><td>Update patient demographics</td><td>Own patient, Staff</td></tr>
-      <tr><td>GET</td><td>/patients/{id}/records</td><td>Patient's authorized record history</td><td>Own patient, Doctor</td></tr>
+      <tr><td>GET</td><td>/patients/{id}/records</td><td>Patient's authorized record history</td><td>Own patient, Doctor, Staff</td></tr>
       <tr><td>POST</td><td>/patients/{id}/records</td><td>Create consultation record</td><td>Doctor</td></tr>
     </table>
   </section>
@@ -108,7 +108,7 @@
     <h2>Medical Records</h2>
     <table>
       <tr><th>Method</th><th>Endpoint</th><th>Purpose</th><th>Access</th></tr>
-      <tr><td>GET</td><td>/records/{id}</td><td>View one medical record</td><td>Own patient, Doctor</td></tr>
+      <tr><td>GET</td><td>/records/{id}</td><td>View one medical record</td><td>Own patient, Doctor, Staff</td></tr>
       <tr><td>PATCH</td><td>/records/{id}<span class="new">NEW</span></td><td>Update treatment plan / notes</td><td>Doctor</td></tr>
       <tr><td>POST</td><td>/records/{id}/diagnoses</td><td>Add diagnosis</td><td>Doctor</td></tr>
       <tr><td>POST</td><td>/records/{id}/prescriptions</td><td>Create prescription with items</td><td>Doctor</td></tr>
@@ -131,7 +131,7 @@
     <h2>Lab Tests <span class="new">NEW</span></h2>
     <table>
       <tr><th>Method</th><th>Endpoint</th><th>Purpose</th><th>Access</th></tr>
-      <tr><td>GET</td><td>/lab-tests/{id}</td><td>View lab test and result</td><td>Own patient, Doctor</td></tr>
+      <tr><td>GET</td><td>/lab-tests/{id}</td><td>View lab test and result</td><td>Own patient, Doctor, Staff</td></tr>
       <tr><td>PATCH</td><td>/lab-tests/{id}</td><td>Record lab test result</td><td>Doctor, Staff</td></tr>
     </table>
   </section>

@@ -1,10 +1,12 @@
 const router = require('express').Router();
-const todo = require('./notImplemented');
+const h = require('../utils/asyncHandler');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const c = require('../controllers/appointments.controller');
 
-router.get('/', todo('List appointments by role'));
-router.post('/', todo('Request or schedule appointment'));
-router.get('/:id', todo('View appointment details'));
-router.patch('/:id', todo('Reschedule or update status'));
-router.delete('/:id', todo('Cancel appointment (sets status to cancelled)'));
+router.get('/', requireAuth, h(c.list));                                       // Signed-in (filtered by role)
+router.post('/', requireAuth, requireRole('patient', 'staff', 'admin'), h(c.create));
+router.get('/:id', requireAuth, h(c.get));                                     // its patient/doctor, staff
+router.patch('/:id', requireAuth, h(c.update));                                // its patient/doctor, staff
+router.delete('/:id', requireAuth, h(c.cancel));                               // its patient, staff
 
 module.exports = router;
