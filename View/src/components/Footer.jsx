@@ -3,8 +3,7 @@ import "./Footer.css";
 export default function Footer() {
     return (
         <footer className="footer">
-            <span>© {new Date().getFullYear()} CarePoint Clinic Portal</span>
-            <span>Healthcare Management System</span>
+            City Health Clinic, 12 Main Street. For emergencies call your local emergency number.
         </footer>
     );
 }

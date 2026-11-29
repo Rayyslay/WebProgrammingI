@@ -1,82 +1,79 @@
 import { NavLink } from "react-router-dom";
 import {
-    LayoutDashboard,
-    Users,
-    Stethoscope,
+    CalendarClock,
     CalendarDays,
-    Building2,
-    Pill,
-    FileText,
     ClipboardList,
-    CreditCard,
-    HeartPulse,
-    Bell,
-    UserRound
+    LayoutDashboard,
+    Stethoscope,
+    UserRound,
+    Users,
+    UsersRound
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import Logo from "./Logo";
 import "./SideBar.css";
 
-const staffNavigation = [
-    { label: "Dashboard", path: "/", icon: LayoutDashboard },
-    { label: "Patients", path: "/patients", icon: Users },
-    { label: "Doctors", path: "/doctors", icon: Stethoscope },
-    { label: "Appointments", path: "/appointments", icon: CalendarDays },
-    { label: "Departments", path: "/departments", icon: Building2 },
-    { label: "Medications", path: "/medications", icon: Pill },
-    { label: "Prescriptions", path: "/prescriptions", icon: FileText },
-    { label: "Medical Records", path: "/medical-records", icon: ClipboardList },
-    { label: "Billing", path: "/billing", icon: CreditCard }
-];
+const home = { label: "Dashboard", path: "/", icon: LayoutDashboard };
+const profile = { label: "My profile", path: "/profile", icon: UserRound };
+const doctors = { label: "Doctors", path: "/doctors", icon: Stethoscope };
+const appointments = { label: "Appointments", path: "/appointments", icon: CalendarDays };
+const patients = { label: "Patients", path: "/patients", icon: Users };
 
-const patientNavigation = [
-    { label: "Dashboard", path: "/patient/dashboard", icon: LayoutDashboard },
-    { label: "My Appointments", path: "/patient/appointments", icon: CalendarDays },
-    { label: "Medical Records", path: "/patient/medical-records", icon: ClipboardList },
-    { label: "Prescriptions", path: "/patient/prescriptions", icon: Pill },
-    { label: "Lab Results", path: "/patient/lab-results", icon: FileText },
-    { label: "My Documents", path: "/patient/documents", icon: FileText },
-    { label: "My Billing", path: "/patient/billing", icon: CreditCard },
-    { label: "Notifications", path: "/patient/notifications", icon: Bell },
-    { label: "My Profile", path: "/patient/profile", icon: UserRound }
-];
+const NAVIGATION = {
+    patient: [
+        home,
+        { label: "My appointments", path: "/appointments", icon: CalendarDays },
+        { label: "Book a visit", path: "/doctors", icon: Stethoscope },
+        { label: "My records", path: "/my-records", icon: ClipboardList },
+        profile
+    ],
+    doctor: [
+        home,
+        appointments,
+        { label: "My schedule", path: "/schedule", icon: CalendarClock },
+        patients,
+        profile
+    ],
+    staff: [home, appointments, patients, doctors, profile],
+    admin: [
+        home,
+        doctors,
+        { label: "Staff and clinic", path: "/staff", icon: UsersRound },
+        patients,
+        appointments,
+        { label: "Schedules", path: "/schedule", icon: CalendarClock }
+    ]
+};
+
+const ROLE_NAMES = { patient: "a patient", doctor: "a doctor", staff: "front desk staff", admin: "an administrator" };
 
 export default function Sidebar() {
     const { user } = useAuth();
-    const navigation = user?.role === "patient" ? patientNavigation : staffNavigation;
+    const navigation = NAVIGATION[user?.role] || [home];
 
     return (
-        <aside className="sidebar">
+        <aside className="sidebar" id="app-sidebar">
             <div className="sidebar-brand">
-                <div className="brand-icon">
-                    <HeartPulse size={25} />
-                </div>
-                <div>
-                    <h2>CarePoint</h2>
-                    <span>Clinic Management</span>
-                </div>
+                <Logo subtitle="City Health Clinic" />
             </div>
 
-            <div className="sidebar-section-title">{user?.role === "patient" ? "MY CARE" : "MAIN MENU"}</div>
-
-            <nav className="sidebar-navigation">
+            <nav className="sidebar-navigation" aria-label="Main">
                 {navigation.map(({ label, path, icon: Icon }) => (
                     <NavLink
-                        key={path}
+                        key={label}
                         to={path}
                         end={path === "/"}
-                        className={({ isActive }) =>
-                            `sidebar-link ${isActive ? "active" : ""}`
-                        }
+                        className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
                     >
-                        <Icon size={19} />
+                        <Icon size={18} aria-hidden="true" />
                         <span>{label}</span>
                     </NavLink>
                 ))}
             </nav>
 
             <div className="sidebar-footer">
-                <p>CarePoint Clinic Portal</p>
-                <span>Management System</span>
+                <span className={`role-dot role-${user?.role}`} aria-hidden="true" />
+                <p>Signed in as {ROLE_NAMES[user?.role] || "user"}</p>
             </div>
         </aside>
     );

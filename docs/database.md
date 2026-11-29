@@ -1,9 +1,9 @@
 # Database Layer: Guide for the Team
 
-All SQL lives in `src/models/`. Controllers **never write SQL**: they call a model function and turn the result into an HTTP response.
+All SQL lives in `backend/src/models/`. Controllers **never write SQL**: they call a model function and turn the result into an HTTP response.
 
 ```js
-const { Appointment, Doctor, PG_ERRORS } = require('../models');
+const { Appointment, Doctor, DB_ERRORS } = require('../models');
 
 const slots = await Doctor.getAvailability(req.params.id, req.query.date);
 res.json(slots);
@@ -11,9 +11,9 @@ res.json(slots);
 
 ## Setup (each team member, once)
 
-1. Install PostgreSQL. Remember the password you give the `postgres` user.
-2. `npm install`
-3. Copy `.env.example` to `.env` and fill in `DB_PASSWORD`. **Never commit `.env`** (it is git-ignored).
+1. Install MySQL Community Server 8.4 LTS, then create the `clinic_portal` database and the `clinic_app` user (see the README).
+2. `cd backend` then `npm install`
+3. Copy `.env.example` to `.env` and fill in `DB_USER` and `DB_PASSWORD`. **Never commit `.env`** (it is git-ignored).
 4. `npm run db:reset`: creates the `clinic_portal` database and all 13 tables, then loads the demo data.
    Run it again at any time to get a clean database (**it deletes all data**). Use `npm run db:reset -- --no-seed` for empty tables.
 
@@ -34,15 +34,15 @@ The password hashes are real bcrypt hashes: `bcrypt.compare('Clinic@123', user.p
 
 - **Not found → `null`.** `findById(999)` returns `null` instead of throwing, so send a 404.
 - **"Not allowed right now" → `null`.** For example, cancelling an already completed appointment, or requesting a refill when none are left. Send 400 or 409.
-- **Database rule broken → the error is thrown with `err.code`.** Map it with `PG_ERRORS`:
+- **Database rule broken → the error is thrown with `err.code`.** Map it with `DB_ERRORS` (MySQL error names, as reported by the `mysql2` driver):
 
   | `err.code` | Meaning | HTTP |
   |---|---|---|
-  | `PG_ERRORS.UNIQUE` (23505) | Email taken, slot already booked, duplicate licence | 409 |
-  | `PG_ERRORS.FOREIGN_KEY` (23503) | Referenced patient/doctor/clinic/record doesn't exist | 400 |
-  | `PG_ERRORS.NOT_NULL` (23502) | Required field missing | 400 |
-  | `PG_ERRORS.CHECK` (23514) | Invalid role/status, schedule end before start | 400 |
-  | `PG_ERRORS.INVALID_INPUT` (22P02), `INVALID_DATETIME` (22007) | `abc` instead of a number or date | 400 |
+  | `DB_ERRORS.UNIQUE` (`ER_DUP_ENTRY`) | Email taken, slot already booked, duplicate licence | 409 |
+  | `DB_ERRORS.FOREIGN_KEY` (`ER_NO_REFERENCED_ROW_2`) | Referenced patient/doctor/clinic/record doesn't exist | 400 |
+  | `DB_ERRORS.NOT_NULL` (`ER_BAD_NULL_ERROR`) | Required field missing | 400 |
+  | `DB_ERRORS.CHECK` (`ER_CHECK_CONSTRAINT_VIOLATED`) | Invalid role/status, schedule end before start | 400 |
+  | `DB_ERRORS.INVALID_VALUE`, `INVALID_DATETIME`, `TOO_LONG` | `abc` instead of a number, an impossible date, text too long | 400 |
 - **`ModelError`** is thrown for business rules (for example, a prescription with no items). Send `err.status` (400) with `err.message`.
 - **Update functions ignore unknown keys,** so `Patient.update(id, req.body)` cannot change `patient_id` or `user_id`. Passing no editable fields returns the current row.
 - **Passwords:** hash them in the controller (bcrypt) and pass `passwordHash`. Only `User.findByEmailWithPassword` returns `password_hash`.
@@ -95,9 +95,13 @@ The password hashes are real bcrypt hashes: `bcrypt.compare('Clinic@123', user.p
 
 | File | Purpose |
 |---|---|
-| `database/schema.sql` | All 13 tables, constraints and indexes (matches `docs/er-diagram.md`) |
-| `database/seed.sql` | Demo data |
-| `scripts/db-reset.js` | `npm run db:reset` |
-| `src/config/db.js` | Connection pool, `query()`, `withTransaction()` |
-| `src/models/*.model.js` | One file per resource |
-| `src/models/helpers.js` | `PG_ERRORS`, `ModelError`, update/paging helpers |
+| `backend/database/schema.sql` | All 13 tables, constraints and indexes (matches `docs/er-diagram.md`) |
+| `backend/database/seed.sql` | Demo data |
+| `backend/scripts/db-reset.js` | `npm run db:reset` |
+| `backend/src/config/db.js` | Connection pool, `query()`, `withTransaction()` |
+| `backend/src/models/*.model.js` | One file per resource |
+| `backend/src/models/helpers.js` | `DB_ERRORS`, `ModelError`, update/paging helpers |
+| `backend/src/controllers/*.controller.js` | One file per route group; calls the model functions above |
+| `backend/src/middleware/auth.js` | `requireAuth` (JWT) and `requireRole(...)` |
+| `backend/src/middleware/error.js` | Maps `DB_ERRORS` / `ModelError` to HTTP status codes |
+| `backend/src/utils/access.js` | "Own patient" and "doctor who wrote the record" checks |

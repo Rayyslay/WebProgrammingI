@@ -6,7 +6,7 @@ async function list() {
 }
 
 async function findById(clinicId) {
-  const { rows } = await db.query('SELECT * FROM clinic WHERE clinic_id = $1', [clinicId]);
+  const { rows } = await db.query('SELECT * FROM clinic WHERE clinic_id = ?', [clinicId]);
   return rows[0] || null;
 }
 
@@ -16,7 +16,7 @@ async function listStaff(clinicId) {
             s.position, s.phone, s.created_at
        FROM staff s
        JOIN users u ON u.user_id = s.user_id
-      WHERE s.clinic_id = $1
+      WHERE s.clinic_id = ?
       ORDER BY s.last_name, s.first_name`,
     [clinicId]
   );

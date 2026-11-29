@@ -1,8 +1,2 @@
-
-const asyncHandler = (handler) => {
-    return (req, res, next) => {
-        Promise.resolve(handler(req, res, next)).catch(next);
-    };
-};
-
-export default asyncHandler;
+// Lets async route handlers throw; errors go to the error middleware
+module.exports = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);

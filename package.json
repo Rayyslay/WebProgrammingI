@@ -1,21 +1,13 @@
 {
   "name": "medical-clinic-portal",
   "version": "1.0.0",
-  "description": "Medical Clinic Portal - Web Programming project",
-  "main": "src/server.js",
+  "private": true,
+  "description": "Medical Clinic Portal - shortcuts; the code lives in backend/ and View/",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
-    "db:reset": "node scripts/db-reset.js"
+    "install:all": "npm --prefix backend install && npm --prefix View install",
+    "db:reset": "npm --prefix backend run db:reset",
+    "dev": "npm --prefix backend run dev",
+    "dev:web": "npm --prefix View run dev"
   },
-  "dependencies": {
-    "bcryptjs": "^3.0.3",
-    "dotenv": "^16.4.7",
-    "express": "^4.21.2",
-    "pg": "^8.23.1"
-  },
-  "license": "ISC",
-  "devDependencies": {
-    "nodemon": "^3.1.14"
-  }
+  "license": "ISC"
 }

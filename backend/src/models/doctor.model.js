@@ -1,6 +1,6 @@
 const db = require('../config/db');
 const User = require('./user.model');
-const { paging } = require('./helpers');
+const { paging, buildSet, ModelError } = require('./helpers');
 
 const PROFILE_COLS = [
   'clinic_id', 'first_name', 'last_name', 'specialization',
@@ -19,25 +19,32 @@ async function list({ search, specialization, clinicId, limit, offset } = {}) {
   const [l, o] = paging({ limit, offset });
   const { rows } = await db.query(
     `${SELECT_DOCTOR}
-      WHERE ($1::text IS NULL
-             OR d.first_name || ' ' || d.last_name ILIKE '%' || $1 || '%'
-             OR d.specialization ILIKE '%' || $1 || '%')
-        AND ($2::text IS NULL OR d.specialization ILIKE $2)
-        AND ($3::int IS NULL OR d.clinic_id = $3)
+      WHERE (:search IS NULL
+             OR CONCAT(d.first_name, ' ', d.last_name) LIKE CONCAT('%', :search, '%')
+             OR d.specialization LIKE CONCAT('%', :search, '%'))
+        AND (:specialization IS NULL OR d.specialization = :specialization)
+        AND (:clinicId IS NULL OR d.clinic_id = :clinicId)
       ORDER BY d.last_name, d.first_name
-      LIMIT $4 OFFSET $5`,
-    [search || null, specialization || null, clinicId || null, l, o]
+      LIMIT :limit OFFSET :offset`,
+    {
+      search: search || null,
+      specialization: specialization || null,
+      clinicId: clinicId ? Number(clinicId) : null,
+      limit: l,
+      offset: o,
+    }
   );
   return rows;
 }
 
-async function findById(doctorId) {
-  const { rows } = await db.query(`${SELECT_DOCTOR} WHERE d.doctor_id = $1`, [doctorId]);
+// client: pass a transaction client to read inside the same transaction
+async function findById(doctorId, client = db) {
+  const { rows } = await client.query(`${SELECT_DOCTOR} WHERE d.doctor_id = ?`, [doctorId]);
   return rows[0] || null;
 }
 
 async function findByUserId(userId) {
-  const { rows } = await db.query(`${SELECT_DOCTOR} WHERE d.user_id = $1`, [userId]);
+  const { rows } = await db.query(`${SELECT_DOCTOR} WHERE d.user_id = ?`, [userId]);
   return rows[0] || null;
 }
 
@@ -45,20 +52,21 @@ async function findByUserId(userId) {
 async function createWithAccount({ email, passwordHash, ...profile }) {
   return db.withTransaction(async (client) => {
     const user = await User.create({ email, passwordHash, role: 'doctor' }, client);
-    const { rows } = await client.query(
+    const { insertId } = await client.query(
       `INSERT INTO doctor (user_id, ${PROFILE_COLS.join(', ')})
-       VALUES ($1, ${PROFILE_COLS.map((_, i) => `$${i + 2}`).join(', ')})
-       RETURNING *`,
+       VALUES (?, ${PROFILE_COLS.map(() => '?').join(', ')})`,
       [user.user_id, ...PROFILE_COLS.map((col) => profile[col] ?? null)]
     );
+    const { rows } = await client.query('SELECT * FROM doctor WHERE doctor_id = ?', [insertId]);
     return { user, doctor: rows[0] };
   });
 }
 
+// start_time / end_time come back as 'HH:MM:SS' strings
 async function getSchedule(doctorId) {
   const { rows } = await db.query(
     `SELECT schedule_id, day_of_week, start_time, end_time, slot_minutes
-       FROM doctor_schedule WHERE doctor_id = $1
+       FROM doctor_schedule WHERE doctor_id = ?
       ORDER BY day_of_week, start_time`,
     [doctorId]
   );
@@ -69,11 +77,11 @@ async function getSchedule(doctorId) {
 // slots: [{ day_of_week, start_time, end_time, slot_minutes? }]
 async function replaceSchedule(doctorId, slots) {
   await db.withTransaction(async (client) => {
-    await client.query('DELETE FROM doctor_schedule WHERE doctor_id = $1', [doctorId]);
+    await client.query('DELETE FROM doctor_schedule WHERE doctor_id = ?', [doctorId]);
     for (const s of slots) {
       await client.query(
         `INSERT INTO doctor_schedule (doctor_id, day_of_week, start_time, end_time, slot_minutes)
-         VALUES ($1, $2, $3, $4, COALESCE($5::smallint, 30))`,
+         VALUES (?, ?, ?, ?, COALESCE(?, 30))`,
         [doctorId, s.day_of_week, s.start_time, s.end_time, s.slot_minutes ?? null]
       );
     }
@@ -81,29 +89,56 @@ async function replaceSchedule(doctorId, slots) {
   return getSchedule(doctorId);
 }
 
+// 'HH:MM[:SS]' -> minutes since midnight, and back to 'HH:MM'
+const toMinutes = (time) => {
+  const [h, m] = String(time).split(':').map(Number);
+  return h * 60 + m;
+};
+const toHHMM = (minutes) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+// 'YYYY-MM-DD' -> local Date at midnight; rejects dates that do not exist (e.g. 2026-02-31)
+function parseDate(date) {
+  const [y, m, d] = String(date).split('-').map(Number);
+  const day = new Date(y, m - 1, d);
+  if (day.getFullYear() !== y || day.getMonth() !== m - 1 || day.getDate() !== d) {
+    throw new ModelError('Invalid date');
+  }
+  return day;
+}
+
 // Free slots on one date ('YYYY-MM-DD'): working hours minus non-cancelled appointments.
 // Past slots are left out. Returns [{ time: 'HH:MM' }]
 async function getAvailability(doctorId, date) {
-  const { rows } = await db.query(
-    `SELECT to_char(slot, 'HH24:MI') AS time
-       FROM doctor_schedule s
-      CROSS JOIN LATERAL generate_series(
-              $2::date + s.start_time,
-              $2::date + s.end_time - make_interval(mins => s.slot_minutes),
-              make_interval(mins => s.slot_minutes)) AS slot
-      WHERE s.doctor_id = $1
-        AND s.day_of_week = EXTRACT(DOW FROM $2::date)
-        AND slot > LOCALTIMESTAMP
-        AND NOT EXISTS (
-              SELECT 1 FROM appointment a
-               WHERE a.doctor_id = s.doctor_id
-                 AND a.appointment_date = $2::date
-                 AND a.appointment_time = slot::time
-                 AND a.status <> 'cancelled')
-      ORDER BY slot`,
+  const day = parseDate(date);
+  const { rows: hours } = await db.query(
+    `SELECT start_time, end_time, slot_minutes
+       FROM doctor_schedule
+      WHERE doctor_id = ? AND day_of_week = ?
+      ORDER BY start_time`,
+    [doctorId, day.getDay()]
+  );
+  if (hours.length === 0) return [];
+
+  const { rows: booked } = await db.query(
+    `SELECT TIME_FORMAT(appointment_time, '%H:%i') AS time
+       FROM appointment
+      WHERE doctor_id = ? AND appointment_date = ? AND status <> 'cancelled'`,
     [doctorId, date]
   );
-  return rows;
+  const taken = new Set(booked.map((b) => b.time));
+  const now = new Date();
+
+  const slots = [];
+  for (const h of hours) {
+    const end = toMinutes(h.end_time);
+    for (let t = toMinutes(h.start_time); t + h.slot_minutes <= end; t += h.slot_minutes) {
+      const startsAt = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, t);
+      const time = toHHMM(t);
+      if (startsAt > now && !taken.has(time)) slots.push({ time });
+    }
+  }
+  return slots;
 }
 
 // True if the doctor works at that time and nobody has booked it
@@ -113,7 +148,16 @@ async function isSlotAvailable(doctorId, date, time) {
   return slots.some((s) => s.time === hhmm);
 }
 
+// PATCH /users/me for a doctor: only contact / profile text, not licence or clinic
+const SELF_EDITABLE = ['phone', 'specialization', 'bio'];
+async function update(doctorId, fields) {
+  const { clause, values } = buildSet(fields, SELF_EDITABLE);
+  if (!clause) return findById(doctorId);
+  const { rowCount } = await db.query(`UPDATE doctor SET ${clause} WHERE doctor_id = ?`, [...values, doctorId]);
+  return rowCount ? findById(doctorId) : null;
+}
+
 module.exports = {
-  list, findById, findByUserId, createWithAccount,
+  list, findById, findByUserId, createWithAccount, update,
   getSchedule, replaceSchedule, getAvailability, isSlotAvailable,
 };

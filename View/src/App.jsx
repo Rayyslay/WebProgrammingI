@@ -1,35 +1,41 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 
 import { AuthProvider, useAuth } from "./context/AuthContext";
-
 import MainLayout from "./Layouts/MainLayout";
+import { Loading } from "./components/ui";
 
-import Dashboard from "./pages/Dashboard/Dashboard";
-import Patients from "./pages/Patients/Patients";
-import Doctors from "./pages/Doctors/Doctors";
-import Appointments from "./pages/Appointments/Appointments";
-import Departments from "./pages/Departments/Departments";
-import Medications from "./pages/Medications/Medications";
-import Prescriptions from "./pages/Prescriptions/Prescriptions";
-import MedicalRecords from "./pages/MedicalRecords/MedicalRecords";
-import Billing from "./pages/Billing/Billing";
 import Login from "./pages/Login/Login";
 import Register from "./pages/Register";
-import PatientPortal from "./pages/Patient/PatientPortal";
+import Home from "./pages/Home";
+import Appointments from "./pages/Appointments";
+import Doctors from "./pages/Doctors";
+import Schedule from "./pages/Schedule";
+import Patients from "./pages/Patients";
+import PatientDetail from "./pages/PatientDetail";
+import RecordDetail from "./pages/RecordDetail";
+import StaffClinic from "./pages/StaffClinic";
+import Profile from "./pages/Profile";
 
 import "./App.css";
 
-function ProtectedRoute() {
-    const { user } = useAuth();
-
-    return user ? <Outlet /> : <Navigate to="/login" replace />;
+// Signed-in users only; `roles` limits the page to some roles
+function ProtectedRoute({ roles }) {
+    const { user, ready } = useAuth();
+    if (!ready) return <Loading text="Loading your workspace…" />;
+    if (!user) return <Navigate to="/login" replace />;
+    if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
+    return <Outlet />;
 }
 
 function GuestRoute({ children }) {
-    const { user } = useAuth();
+    const { user, ready } = useAuth();
+    if (!ready) return <Loading />;
+    return user ? <Navigate to="/" replace /> : children;
+}
 
-    return user ? <Navigate to={user.role === "patient" ? "/patient/dashboard" : "/"} replace /> : children;
+function MyRecords() {
+    const { user } = useAuth();
+    return <PatientDetail patientId={user.profile?.patient_id} />;
 }
 
 function AppRoutes() {
@@ -40,35 +46,31 @@ function AppRoutes() {
 
             <Route element={<ProtectedRoute />}>
                 <Route element={<MainLayout />}>
-                    <Route path="/" element={<RoleHome />} />
-                    <Route path="/patients" element={<Patients />} />
-                    <Route path="/doctors" element={<Doctors />} />
+                    <Route path="/" element={<Home />} />
                     <Route path="/appointments" element={<Appointments />} />
-                    <Route path="/departments" element={<Departments />} />
-                    <Route path="/medications" element={<Medications />} />
-                    <Route path="/prescriptions" element={<Prescriptions />} />
-                    <Route path="/medical-records" element={<MedicalRecords />} />
-                    <Route path="/billing" element={<Billing />} />
-                    <Route path="/patient/dashboard" element={<PatientPortal />} />
-                    <Route path="/patient/appointments" element={<PatientPortal section="appointments" />} />
-                    <Route path="/patient/medical-records" element={<PatientPortal section="records" />} />
-                    <Route path="/patient/prescriptions" element={<PatientPortal section="prescriptions" />} />
-                    <Route path="/patient/lab-results" element={<PatientPortal section="labs" />} />
-                    <Route path="/patient/documents" element={<PatientPortal section="documents" />} />
-                    <Route path="/patient/billing" element={<PatientPortal section="billing" />} />
-                    <Route path="/patient/notifications" element={<PatientPortal section="notifications" />} />
-                    <Route path="/patient/profile" element={<PatientPortal section="profile" />} />
+                    <Route path="/doctors" element={<Doctors />} />
+                    <Route path="/records/:id" element={<RecordDetail />} />
+                    <Route path="/profile" element={<Profile />} />
+
+                    <Route element={<ProtectedRoute roles={["patient"]} />}>
+                        <Route path="/my-records" element={<MyRecords />} />
+                    </Route>
+                    <Route element={<ProtectedRoute roles={["doctor", "admin"]} />}>
+                        <Route path="/schedule" element={<Schedule />} />
+                    </Route>
+                    <Route element={<ProtectedRoute roles={["doctor", "staff", "admin"]} />}>
+                        <Route path="/patients" element={<Patients />} />
+                        <Route path="/patients/:id" element={<PatientDetail />} />
+                    </Route>
+                    <Route element={<ProtectedRoute roles={["admin"]} />}>
+                        <Route path="/staff" element={<StaffClinic />} />
+                    </Route>
                 </Route>
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
     );
-}
-
-function RoleHome() {
-    const { user } = useAuth();
-    return user?.role === "patient" ? <Navigate to="/patient/dashboard" replace /> : <Dashboard />;
 }
 
 export default function App() {
