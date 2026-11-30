@@ -57,6 +57,8 @@ Open `http://localhost:5173`. The frontend calls `http://localhost:3000/api` by 
 
 ### Demo accounts (password `Clinic@123`)
 
+Full list of seeded people, appointments and records: [docs/demo-accounts.md](docs/demo-accounts.md).
+
 | Email | Role | What to try |
 |---|---|---|
 | sara.ali@mail.com | patient | Book a visit, reschedule/cancel, open a record, request a refill |
@@ -79,3 +81,5 @@ To view the data in DBeaver or MySQL Workbench, add a MySQL connection to `local
 - `docs/endpoints.html`: all 38 endpoints with access rules. Open it in a browser and use Ctrl+P → Save as PDF.
 - `docs/database.md`: how the database layer works (models, error codes, endpoint → function map).
 - `docs/powerpoint-prompt.md`: prompt for generating the Stage 2 presentation.
+- `docs/demo-accounts.md`: every seeded account, appointment and record.
+- `docs/deployment.md`: putting the site online for free (TiDB Cloud, Render, Vercel), step by step.
