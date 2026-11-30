@@ -1,4 +1,6 @@
 -- Medical Clinic Portal schema for MySQL 8.4 (matches docs/er-diagram.md)
+-- Also runs on TiDB Cloud (MySQL-compatible hosting): the /*T! ... */ comments are read by
+-- TiDB only, so ids stay 1, 2, 3, ... there too. MySQL ignores them.
 -- Run order: schema.sql, then seed.sql (or: npm run db:reset).
 -- In DBeaver / Workbench: open the file on the clinic_portal connection and run it as a script.
 -- WARNING: drops and recreates all tables, so all data is lost.
@@ -19,7 +21,7 @@ CREATE TABLE users (
   last_login    DATETIME,
   CONSTRAINT uq_users_email UNIQUE (email),
   CONSTRAINT chk_users_role CHECK (role IN ('patient', 'doctor', 'staff', 'admin'))
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE clinic (
   clinic_id  INT AUTO_INCREMENT PRIMARY KEY,
@@ -28,7 +30,7 @@ CREATE TABLE clinic (
   email      VARCHAR(150),
   address    TEXT,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 -- user_id is nullable: staff can register walk-in patients without an account
 CREATE TABLE patient (
@@ -46,7 +48,7 @@ CREATE TABLE patient (
   created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_patient_user UNIQUE (user_id),
   CONSTRAINT fk_patient_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE SET NULL
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE doctor (
   doctor_id      INT AUTO_INCREMENT PRIMARY KEY,
@@ -63,7 +65,7 @@ CREATE TABLE doctor (
   CONSTRAINT uq_doctor_license UNIQUE (license_number),
   CONSTRAINT fk_doctor_user   FOREIGN KEY (user_id)   REFERENCES users (user_id),
   CONSTRAINT fk_doctor_clinic FOREIGN KEY (clinic_id) REFERENCES clinic (clinic_id)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 -- Weekly working hours; availability = these slots minus booked appointments
 CREATE TABLE doctor_schedule (
@@ -77,7 +79,7 @@ CREATE TABLE doctor_schedule (
   CONSTRAINT chk_schedule_hours CHECK (end_time > start_time),
   CONSTRAINT chk_schedule_slot  CHECK (slot_minutes > 0),
   CONSTRAINT fk_schedule_doctor FOREIGN KEY (doctor_id) REFERENCES doctor (doctor_id) ON DELETE CASCADE
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE staff (
   staff_id   INT AUTO_INCREMENT PRIMARY KEY,
@@ -91,7 +93,7 @@ CREATE TABLE staff (
   CONSTRAINT uq_staff_user UNIQUE (user_id),
   CONSTRAINT fk_staff_user   FOREIGN KEY (user_id)   REFERENCES users (user_id),
   CONSTRAINT fk_staff_clinic FOREIGN KEY (clinic_id) REFERENCES clinic (clinic_id)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE appointment (
   appointment_id   INT AUTO_INCREMENT PRIMARY KEY,
@@ -104,17 +106,17 @@ CREATE TABLE appointment (
   notes            TEXT,
   created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
   -- No double booking: one active appointment per doctor per slot.
-  -- MySQL has no partial indexes, so this hidden column is 1 for active appointments
+  -- MySQL has no partial indexes, so this computed column is 1 for active appointments
   -- and NULL for cancelled ones. A unique index treats NULLs as distinct, so a
-  -- cancelled slot can be booked again. INVISIBLE keeps it out of SELECT *.
-  slot_active      TINYINT AS (IF(status = 'cancelled', NULL, 1)) STORED INVISIBLE,
+  -- cancelled slot can be booked again. The API never returns this column.
+  slot_active      TINYINT AS (IF(status = 'cancelled', NULL, 1)) STORED,
   CONSTRAINT chk_appointment_status
     CHECK (status IN ('requested', 'scheduled', 'completed', 'cancelled', 'no_show')),
   CONSTRAINT uq_appointment_doctor_slot
     UNIQUE (doctor_id, appointment_date, appointment_time, slot_active),
   CONSTRAINT fk_appointment_patient FOREIGN KEY (patient_id) REFERENCES patient (patient_id),
   CONSTRAINT fk_appointment_doctor  FOREIGN KEY (doctor_id)  REFERENCES doctor (doctor_id)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE medical_record (
   record_id      INT AUTO_INCREMENT PRIMARY KEY,
@@ -129,7 +131,7 @@ CREATE TABLE medical_record (
   CONSTRAINT fk_record_patient     FOREIGN KEY (patient_id)     REFERENCES patient (patient_id),
   CONSTRAINT fk_record_doctor      FOREIGN KEY (doctor_id)      REFERENCES doctor (doctor_id),
   CONSTRAINT fk_record_appointment FOREIGN KEY (appointment_id) REFERENCES appointment (appointment_id)
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE diagnosis (
   diagnosis_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -138,7 +140,7 @@ CREATE TABLE diagnosis (
   description  TEXT NOT NULL,
   created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_diagnosis_record FOREIGN KEY (record_id) REFERENCES medical_record (record_id) ON DELETE CASCADE
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE prescription (
   prescription_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -151,7 +153,7 @@ CREATE TABLE prescription (
     CHECK (status IN ('active', 'refill_requested', 'refill_approved', 'refill_denied', 'expired')),
   CONSTRAINT chk_prescription_refills CHECK (refills_allowed >= 0),
   CONSTRAINT fk_prescription_record FOREIGN KEY (record_id) REFERENCES medical_record (record_id) ON DELETE CASCADE
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE prescription_item (
   item_id         INT AUTO_INCREMENT PRIMARY KEY,
@@ -162,7 +164,7 @@ CREATE TABLE prescription_item (
   duration        VARCHAR(50),
   instructions    TEXT,
   CONSTRAINT fk_item_prescription FOREIGN KEY (prescription_id) REFERENCES prescription (prescription_id) ON DELETE CASCADE
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 CREATE TABLE lab_test (
   lab_test_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -175,7 +177,7 @@ CREATE TABLE lab_test (
   created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT chk_lab_test_status CHECK (status IN ('ordered', 'completed')),
   CONSTRAINT fk_lab_test_record FOREIGN KEY (record_id) REFERENCES medical_record (record_id) ON DELETE CASCADE
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 -- Backs /auth/refresh and /auth/logout (logout = set revoked_at)
 CREATE TABLE refresh_token (
@@ -187,7 +189,7 @@ CREATE TABLE refresh_token (
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_refresh_token_hash UNIQUE (token_hash),
   CONSTRAINT fk_token_user FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
-) ENGINE = InnoDB;
+) ENGINE = InnoDB /*T! AUTO_ID_CACHE=1 */;
 
 -- Lookup indexes. MySQL already indexes every foreign key column on its own;
 -- these cover the common "by person, by date" lists.

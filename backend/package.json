@@ -17,5 +17,8 @@
     "jsonwebtoken": "^9.0.2",
     "mysql2": "^3.24.6"
   },
-  "license": "ISC"
+  "license": "ISC",
+  "engines": {
+    "node": ">=20"
+  }
 }

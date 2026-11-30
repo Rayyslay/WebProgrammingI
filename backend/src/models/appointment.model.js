@@ -3,8 +3,10 @@ const { buildSet, paging } = require('./helpers');
 
 const EDITABLE = ['appointment_date', 'appointment_time', 'status', 'reason', 'notes'];
 
+// Columns listed by name so the internal slot_active column (double-booking rule) is never returned
 const SELECT_APPOINTMENT = `
-  SELECT a.*,
+  SELECT a.appointment_id, a.patient_id, a.doctor_id, a.appointment_date, a.appointment_time,
+         a.status, a.reason, a.notes, a.created_at,
          CONCAT(p.first_name, ' ', p.last_name) AS patient_name,
          CONCAT(d.first_name, ' ', d.last_name) AS doctor_name,
          d.specialization

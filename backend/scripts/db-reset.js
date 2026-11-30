@@ -12,6 +12,8 @@ const config = {
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  // DB_SSL=true for hosted databases such as TiDB Cloud (same setting the server uses)
+  ssl: process.env.DB_SSL === 'true' ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
   multipleStatements: true, // schema.sql and seed.sql are run as whole scripts
 };
 const sqlFile = (name) => fs.readFileSync(path.join(__dirname, '..', 'database', name), 'utf8');
@@ -26,7 +28,13 @@ async function main() {
     // Creating the database needs the CREATE privilege; skip if it already exists
     const [existing] = await conn.query('SHOW DATABASES LIKE ?', [dbName]);
     if (existing.length === 0) {
-      await conn.query(`CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`);
+      try {
+        await conn.query(`CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`);
+      } catch (err) {
+        // Older MySQL-compatible servers lack the 8.0 collation; the general one is also case-insensitive
+        if (err.code !== 'ER_UNKNOWN_COLLATION') throw err;
+        await conn.query(`CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci`);
+      }
       console.log(`Created database ${dbName}`);
     }
     await conn.query(`USE \`${dbName}\``);

@@ -1,4 +1,5 @@
 require('./loadEnv');
+require('./checkConfig')();
 const app = require('./app');
 const { pool } = require('./config/db');
 

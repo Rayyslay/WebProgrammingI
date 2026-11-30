@@ -1,12 +1,19 @@
 const mysql = require('mysql2/promise');
 
+// DB_SSL=true encrypts the connection and checks the server's certificate.
+// Hosted databases (TiDB Cloud, etc.) require it; a local MySQL does not.
+const ssl = process.env.DB_SSL === 'true' ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined;
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT) || 3306,
   database: process.env.DB_NAME,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
+  ssl,
   connectionLimit: 10,
+  // Hosted databases close idle connections; keep-alive avoids "connection lost" after a quiet spell
+  enableKeepAlive: true,
   // Return DATE columns as 'YYYY-MM-DD' strings instead of JS Dates (avoids timezone shifts)
   dateStrings: ['DATE'],
   // Lets a query reuse one value by name: 'WHERE :search IS NULL OR name LIKE :search'
